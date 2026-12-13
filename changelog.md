@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.0.14
+
+- **Runs as a desktop app.** `install-desktop.sh` adds "instax printing" to the
+  GNOME app grid with its own icon (`--remove` undoes it).
+- **Self-healing launcher.** `run.sh` rebuilds `.venv` when a system Python
+  upgrade breaks it (Ubuntu's 3.12 → 3.14 did), and only reinstalls
+  dependencies when `requirements.txt` changes. New `setup-venv.sh` rebuilds it
+  by hand.
+
 ## v0.0.13
 
 - **Layout selector in the main 4R window.** A new **Layout** dropdown at the top

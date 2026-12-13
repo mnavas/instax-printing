@@ -91,7 +91,15 @@ cut along the lines. Page geometry lives in [`a4_sheet.py`](a4_sheet.py).
 ```
 
 First run creates a local `.venv` and installs dependencies; after that it just
-launches the app. To do it by hand instead:
+launches the app. If a system Python upgrade breaks the `.venv`, `run.sh` rebuilds
+it automatically (or run `./setup-venv.sh` yourself).
+
+### Install as an app
+
+```bash
+./install-desktop.sh            # adds "instax printing" to your app grid (GNOME)
+./install-desktop.sh --remove   # removes it again
+``` To do it by hand instead:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
