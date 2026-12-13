@@ -102,6 +102,7 @@ class A4Page(PhotoDropMixin, QWidget):
         while len(self._slots) > n:
             extra = self._slots.pop()
             self._grid.removeWidget(extra)
+            extra.hide()                 # don't linger on screen until deleted
             extra.deleteLater()
 
         for i in range(_MAX_GRID_LINES):
@@ -111,6 +112,7 @@ class A4Page(PhotoDropMixin, QWidget):
         for i, slot in enumerate(self._slots):
             self._grid.removeWidget(slot)
             slot.set_output_size(iw, ih, fmt.img_w_mm)
+            slot.set_card(fmt)               # A4 prints white-framed cards
             self._grid.addWidget(slot, i // cols, i % cols)
         for c in range(cols):
             self._grid.setColumnStretch(c, 1)

@@ -39,7 +39,9 @@ Three tools for instax prints, chosen from the **Tools** menu (Collage is listed
 3. Position each photo's **crop frame** — drag to move, mouse-wheel to
    zoom, and rotate (⟲/⟳ 90° buttons or the Angle slider). The frame is locked to
    the cell's aspect ratio and always stays inside the photo, so the crop never has
-   blank edges. A live **DPI** readout warns if a photo is too low-res.
+   blank edges. In white-framed layouts the slot also shows the **white instax
+   card** around the frame, with the photo sitting higher (thin top, thick bottom)
+   just as it prints. A live **DPI** readout warns if a photo is too low-res.
 4. When all the photos are ready, **Generate 4R sheet** to preview it.
 5. **Save** the sheet as a 300-DPI JPG/PNG/TIFF (physical size embedded) or
    **Print** it directly. Tick **High resolution** in any tool's preview to save

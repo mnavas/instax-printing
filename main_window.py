@@ -269,9 +269,13 @@ class SheetPage(PhotoDropMixin, QWidget):
             s.deleteLater()
         self.slots = []
         out_w, out_h, phys = layout.crop_size()
+        # White-framed layouts show the card around each crop, as it will print.
+        framed = layout.kind == "instax" or (layout.kind == "cards" and layout.framed)
+        card = cfg.format_by_key(layout.fmt) if framed else None
         for i in range(layout.n):
             r, c = divmod(i, layout.cols)
             slot = self._wire_slot(CropSlot(i, self._update_state, out_w, out_h, phys))
+            slot.set_card(card)
             self._grid.addWidget(slot, r, c)
             self.slots.append(slot)
         self._intro.setText(

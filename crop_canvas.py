@@ -84,6 +84,7 @@ class CropCanvas(QWidget):
         self._drag_last: QPointF | None = None
         self._drop_hover = False
         self.path: str | None = None
+        self._card = None   # InstaxFormat when the crop is printed on a white instax card
         self.setAcceptDrops(True)
 
     # ------------------------------------------------------------------
@@ -104,6 +105,22 @@ class CropCanvas(QWidget):
             self._apply()
         else:
             self.update()   # refresh the empty target frame's aspect ratio
+
+    def set_card(self, fmt) -> None:
+        """Show the white instax card around the crop (thin top, thick bottom),
+        as it will print. `fmt` is an InstaxFormat, or None for a borderless crop."""
+        self._card = fmt
+        self.update()
+
+    def _card_borders(self) -> tuple[float, float, float] | None:
+        """(side, top, bottom) border as fractions of the image width/height."""
+        f = self._card
+        if f is None:
+            return None
+        side = (f.card_w_mm - f.img_w_mm) / 2.0 / f.img_w_mm
+        top = f.top_border_mm / f.img_h_mm
+        bottom = (f.card_h_mm - f.img_h_mm - f.top_border_mm) / f.img_h_mm
+        return side, top, bottom
 
     def set_image(self, path) -> bool:
         img = imaging.imread(path)
@@ -208,23 +225,56 @@ class CropCanvas(QWidget):
         self.changed.emit()
 
     def _empty_frame_rect(self) -> QRectF:
-        """Centred rectangle with the crop's aspect ratio, for the empty state."""
+        """Rectangle with the crop's aspect ratio for the empty state. With a
+        card, the whole card is fitted and centred and the photo area sits at its
+        real place on it (higher up: thin top border, thick bottom border)."""
         margin = 14.0
         avail_w = max(1.0, self.width() - 2 * margin)
         avail_h = max(1.0, self.height() - 2 * margin)
-        ar = self._out_w / self._out_h
+        b = self._card_borders()
+        sx, st, sb = b if b else (0.0, 0.0, 0.0)
+        # Size of the whole thing (card, or just the photo) relative to the photo.
+        kw, kh = 1 + 2 * sx, 1 + st + sb
+        ar = (self._out_w * kw) / (self._out_h * kh)
         fw = avail_w
         fh = fw / ar
         if fh > avail_h:
             fh = avail_h
             fw = fh * ar
-        return QRectF((self.width() - fw) / 2, (self.height() - fh) / 2, fw, fh)
+        x0, y0 = (self.width() - fw) / 2, (self.height() - fh) / 2
+        pw, ph = fw / kw, fh / kh
+        return QRectF(x0 + sx * pw, y0 + st * ph, pw, ph)
+
+    def _card_polygon(self, poly: QPolygonF) -> QPolygonF | None:
+        """The white card around a (possibly rotated) photo quad TL, TR, BR, BL."""
+        b = self._card_borders()
+        if b is None:
+            return None
+        sx, st, sb = b
+        p0, p1, p3 = poly[0], poly[1], poly[3]
+        u = p1 - p0          # along the photo's width
+        v = p3 - p0          # along the photo's height
+        return QPolygonF([
+            p0 - u * sx - v * st,
+            p1 + u * sx - v * st,
+            poly[2] + u * sx + v * sb,
+            p3 - u * sx + v * sb,
+        ])
 
     def _compute_view(self) -> None:
         if self._img is None:
             return
         vw, vh = self.width(), self.height()
-        self._view_scale = min(vw / self._w, vh / self._h)
+        # With a card, leave room around the photo for its white border, sized
+        # from the largest possible crop so the view doesn't jump while framing.
+        px = py = 0.0
+        b = self._card_borders()
+        if b is not None:
+            s0 = imaging.min_scale(0.0, self._out_w, self._out_h, self._w, self._h)
+            px = b[0] * self._out_w / s0
+            py = max(b[1], b[2]) * self._out_h / s0
+        tw, th = self._w + 2 * px, self._h + 2 * py
+        self._view_scale = min(vw / tw, vh / th)
         dw, dh = self._w * self._view_scale, self._h * self._view_scale
         self._view_off = QPointF((vw - dw) / 2, (vh - dh) / 2)
 
@@ -244,6 +294,13 @@ class CropCanvas(QWidget):
             # empty slot reads as portrait/landscape before any photo is loaded.
             painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
             rect = self._empty_frame_rect()
+            card = self._card_polygon(QPolygonF([rect.topLeft(), rect.topRight(),
+                                                 rect.bottomRight(), rect.bottomLeft()]))
+            if card is not None:
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(QColor("#F4F1EC"))
+                painter.drawPolygon(card)
+                painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.fillRect(rect, QColor("#27262C"))
             pen = QPen(QColor("#EC4C84"), 2)
             pen.setStyle(Qt.PenStyle.DashLine)
@@ -279,7 +336,17 @@ class CropCanvas(QWidget):
         inside = QPainterPath()
         inside.addPolygon(poly)
         inside.closeSubpath()
-        painter.fillPath(outside.subtracted(inside), QColor(0, 0, 0, 130))
+        card = self._card_polygon(poly)
+        if card is None:
+            painter.fillPath(outside.subtracted(inside), QColor(0, 0, 0, 130))
+        else:
+            # Dim outside the card, and paint the card's white border so the
+            # photo shows where it really sits on the print (higher up).
+            card_path = QPainterPath()
+            card_path.addPolygon(card)
+            card_path.closeSubpath()
+            painter.fillPath(outside.subtracted(card_path), QColor(0, 0, 0, 130))
+            painter.fillPath(card_path.subtracted(inside), QColor(244, 241, 236, 225))
 
         # Frame outline + rule-of-thirds guides
         painter.setPen(QPen(QColor("#EC4C84"), 2))

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.0.17
+
+- **The crop slots show the white instax card** in every white-framed layout
+  (4R *white frame* layouts and the A4 sheet): the photo area now sits where it
+  really prints — thin border on top, thick one at the bottom — instead of
+  looking centred. The card turns with the photo when you rotate it. Frameless
+  layouts and the Collage cells (one picture, not separate cards) are unchanged.
+- A4: slots removed when switching format no longer linger on screen.
+
 ## v0.0.16
 
 - **Instax Square and Wide on the 4R sheet.** New layouts, all printed at true

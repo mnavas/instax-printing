@@ -240,6 +240,10 @@ class CropSlot(QWidget):
     def set_output_size(self, out_w: int, out_h: int, phys_w_mm: float) -> None:
         self.canvas.set_output_size(out_w, out_h, phys_w_mm)
 
+    def set_card(self, fmt) -> None:
+        """Show the white instax card (InstaxFormat) around the crop, or None."""
+        self.canvas.set_card(fmt)
+
     def clear(self) -> None:
         """Unload this slot's photo and reset its controls."""
         self.canvas.clear()   # emits changed → sliders/buttons reset via _sync_from_canvas
