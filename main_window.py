@@ -381,15 +381,15 @@ class MainWindow(QMainWindow):
         group = QActionGroup(self)
         group.setExclusive(True)
 
-        self._sheet_act = tools.addAction("4R Print Sheet (instax & grids)")
-        self._sheet_act.setCheckable(True)
-        self._sheet_act.triggered.connect(lambda: self._show_page(0))
-        group.addAction(self._sheet_act)
-
         self._collage_act = tools.addAction("Instax Collage")
         self._collage_act.setCheckable(True)
         self._collage_act.triggered.connect(lambda: self._show_page(1))
         group.addAction(self._collage_act)
+
+        self._sheet_act = tools.addAction("4R Print Sheet (instax & grids)")
+        self._sheet_act.setCheckable(True)
+        self._sheet_act.triggered.connect(lambda: self._show_page(0))
+        group.addAction(self._sheet_act)
 
         self._a4_act = tools.addAction("A4 Instax Sheet")
         self._a4_act.setCheckable(True)
