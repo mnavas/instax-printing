@@ -2,6 +2,7 @@
 
 ## v0.0.15
 
+- The app now **opens in the Instax Collage tool** (switch tools from the Tools menu).
 - **Load photos much faster, in every tool.** *＋ Add photos…* selects several
   photos at once and fills the empty slots in order (it says how many didn't
   fit); drop photos from the file manager onto a slot or anywhere on the page;

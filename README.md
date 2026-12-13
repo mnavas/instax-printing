@@ -1,6 +1,6 @@
 # instax-printing
 
-Three tools for instax prints, chosen from the **Tools** menu:
+Three tools for instax prints, chosen from the **Tools** menu (the app opens in **Instax Collage**):
 
 1. **4R Print Sheet** — arrange photos onto a single **4R (15×10 cm) print sheet**,
    ready to send to a photo lab and cut apart. Pick a **Layout** from the dropdown:

@@ -354,6 +354,9 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self._stack)
 
         self._build_menu()
+        # Start in the Instax Collage tool
+        self._collage_act.setChecked(True)
+        self._show_page(1)
 
     def _build_menu(self) -> None:
         bar = self.menuBar()
@@ -369,7 +372,6 @@ class MainWindow(QMainWindow):
 
         self._sheet_act = tools.addAction("4R Print Sheet (instax & grids)")
         self._sheet_act.setCheckable(True)
-        self._sheet_act.setChecked(True)
         self._sheet_act.triggered.connect(lambda: self._show_page(0))
         group.addAction(self._sheet_act)
 
