@@ -147,6 +147,39 @@ def _build_instax_portrait(crops: list[np.ndarray], border_mm: float, scale: int
     return canvas
 
 
+def _build_cards(layout, crops: list[np.ndarray], scale: int = 1) -> np.ndarray:
+    """True-size instax cards of any format (Square / Wide …) centred on the 4R
+    in a cols×rows block, each outlined with a cut line. Framed cards carry the
+    full white instax border; unframed ones are the bare image area."""
+    import a4_sheet
+    fmt = cfg.format_by_key(layout.fmt)
+    W, H = cfg.CANVAS_W * scale, cfg.CANVAS_H * scale
+    if layout.portrait:
+        W, H = H, W
+    if layout.framed:
+        cw, ch = (v * scale for v in a4_sheet.card_px(fmt))
+    else:
+        cw, ch = cfg.mm_to_px(fmt.img_w_mm) * scale, cfg.mm_to_px(fmt.img_h_mm) * scale
+    # never larger than the sheet (true size is chosen so it fits; this guards rounding)
+    k = min(1.0, W / (layout.cols * cw), H / (layout.rows * ch))
+    cw, ch = int(cw * k), int(ch * k)
+    x0 = (W - layout.cols * cw) // 2
+    y0 = (H - layout.rows * ch) // 2
+
+    canvas = np.full((H, W, 3), 255, dtype=np.uint8)
+    for idx, crop in enumerate(crops):
+        r, c = divmod(idx, layout.cols)
+        x, y = x0 + c * cw, y0 + r * ch
+        if layout.framed:
+            piece = a4_sheet.make_card(fmt, crop, scale)
+        else:
+            piece = crop
+        canvas[y:y + ch, x:x + cw] = cv2.resize(piece, (cw, ch), interpolation=cv2.INTER_AREA)
+        cv2.rectangle(canvas, (x, y), (x + cw - 1, y + ch - 1),
+                      cfg.TRIM_LINE_COLOR, 1, cv2.LINE_AA)
+    return canvas
+
+
 def build_sheet(layout, crops: list[np.ndarray], scale: int = 1,
                 thin_border_mm: float = 2.0) -> np.ndarray:
     """Build the 4R sheet for a given cfg.SheetLayout."""
@@ -158,6 +191,8 @@ def build_sheet(layout, crops: list[np.ndarray], scale: int = 1,
         return _build_4r_thin(crops, thin_border_mm, scale)
     if layout.kind == "instax_portrait":
         return _build_instax_portrait(crops, thin_border_mm, scale)
+    if layout.kind == "cards":
+        return _build_cards(layout, crops, scale)
     return _build_grid(crops, layout.cols, layout.rows, scale)
 
 

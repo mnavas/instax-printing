@@ -20,6 +20,12 @@ Three tools for instax prints, chosen from the **Tools** menu (the app opens in 
      card** (white border, thin top/sides, thick bottom — the classic instax look).
    - **4 × Instax mini — no frame (portrait)** — the sheet turns **portrait** so
      **four** full-size upright minis fit as a 2×2 (only three fit on a landscape 4R).
+   - **2 × Instax Square — white frame** — two true-size 72×86 mm square cards
+     side by side (that's all that fits: 2 × 72 = 144 of the 152 mm).
+   - **1 × Instax Wide — white frame** — one true-size 108×86 mm wide card.
+   - **2 × Instax Wide — no frame (portrait)** — two true-size 99×62 mm wide
+     photos stacked on a portrait 4R. Only 1.3 mm spare at each side, so ask the
+     lab to print without auto-cropping.
    - **2 × 2 grid — 4 photos**, **3 × 2 grid — 6 photos**, **2 × 3 grid — 6 photos**
      — a plain grid of photos separated by white gutters with **cut lines** down
      the middle; print, then cut, into bordered prints.
@@ -49,6 +55,12 @@ real instax mini.
 | 4R sheet (landscape) | 152.4 × 101.6 | 1800 × 1200 |
 | instax mini card | 54 × 86 | 638 × 1016 |
 | instax mini image area | 46 × 62 | 543 × 732 |
+| instax square card / image | 72 × 86 / 62 × 62 | 850 × 1016 / 732 × 732 |
+| instax wide card / image | 108 × 86 / 99 × 62 | 1276 × 1016 / 1169 × 732 |
+
+**How many fit on a 4R (152.4 × 101.6 mm) at true size:** Square — 2 with the
+white frame; Wide — 1 with the frame, or 2 without it (stacked, portrait). The
+A4 tool fits 10 Mini, 8 Square or 4 Wide cards (pick the Format there).
 
 The image area sits inside the card with 4 mm side borders, an 8 mm top border,
 and a 16 mm bottom border (the image is offset toward the top — the classic

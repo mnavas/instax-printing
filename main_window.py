@@ -109,6 +109,13 @@ _SHEET_HINTS = {
                        "paper 90°). Cut along the outlines.",
     "grid":        "A grid of photos separated by white gutters — cut down the middle of "
                    "each line to get {n} bordered prints.",
+    "cards":       "True-size instax {fmt} — cut along the outlines.",
+}
+
+_CARD_HINTS = {
+    "wide2_p": "Two true-size instax Wide photos (99×62 mm) on a portrait 4R — only "
+               "1.3 mm spare at each side, so ask the lab to print without cropping "
+               "(\"fit\" / no auto-crop). Cut along the outlines.",
 }
 
 
@@ -162,7 +169,11 @@ class SheetPreviewDialog(QDialog):
 
     def _render(self) -> None:
         self._bgr = composite.build_sheet(self._layout, self._base_crops)
-        self._hint.setText(_SHEET_HINTS[self._layout.kind].format(n=self._layout.n))
+        lay = self._layout
+        hint = _CARD_HINTS.get(lay.key) or _SHEET_HINTS[lay.kind]
+        name = cfg.format_by_key(lay.fmt).label.replace("Instax ", "")
+        fmt_name = f"{name} cards" if lay.framed else f"{name} photos"
+        self._hint.setText(hint.format(n=lay.n, fmt=fmt_name))
         rgb = cv2.cvtColor(self._bgr, cv2.COLOR_BGR2RGB)
         h, w = rgb.shape[:2]
         qimg = QImage(rgb.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()

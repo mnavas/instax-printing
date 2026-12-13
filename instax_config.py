@@ -112,9 +112,12 @@ def grid_cell_phys_w_mm(cols: int) -> float:
 class SheetLayout:
     key: str
     label: str
-    kind: str          # "instax" | "instax_thin" | "grid"
+    kind: str          # "instax" | "instax_thin" | "instax_portrait" | "grid" | "cards"
     cols: int
     rows: int
+    fmt: str = "mini"          # "cards": instax format of each card (see INSTAX_FORMATS)
+    framed: bool = True        # "cards": full white instax frame, or the bare image
+    portrait: bool = False     # "cards": lay out on a portrait (turned) 4R
 
     @property
     def n(self) -> int:
@@ -127,6 +130,9 @@ class SheetLayout:
         turns the finished print on the sheet, not the crop you compose."""
         if self.kind in ("instax", "instax_thin", "instax_portrait"):
             return INSTAX_W, INSTAX_H, INSTAX_W_MM
+        if self.kind == "cards":
+            f = format_by_key(self.fmt)
+            return mm_to_px(f.img_w_mm), mm_to_px(f.img_h_mm), f.img_w_mm
         cw, ch = grid_cell_px(self.cols, self.rows)
         return cw, ch, grid_cell_phys_w_mm(self.cols)
 
@@ -134,6 +140,13 @@ class SheetLayout:
 SHEET_LAYOUTS = [
     SheetLayout("instax3",      "3 × Instax mini — white frame",         "instax",          3, 1),
     SheetLayout("instax4_p",    "4 × Instax mini — no frame (portrait)", "instax_portrait", 2, 2),
+    # True-size Square / Wide on a 4R (152.4×101.6 mm): two 72×86 mm square cards
+    # fit side by side; only one 108×86 mm wide card fits; without the frame two
+    # 99×62 mm wide images fit stacked on a portrait sheet (1.3 mm spare a side).
+    SheetLayout("square2",      "2 × Instax Square — white frame",       "cards",           2, 1, "square"),
+    SheetLayout("wide1",        "1 × Instax Wide — white frame",         "cards",           1, 1, "wide"),
+    SheetLayout("wide2_p",      "2 × Instax Wide — no frame (portrait)", "cards",           1, 2, "wide",
+                framed=False, portrait=True),
     SheetLayout("grid2x2",      "2 × 2 grid — 4 photos",                 "grid",            2, 2),
     SheetLayout("grid3x2",      "3 × 2 grid — 6 photos",                 "grid",            3, 2),
     SheetLayout("grid2x3",      "2 × 3 grid — 6 photos",                 "grid",            2, 3),

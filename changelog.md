@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.0.16
+
+- **Instax Square and Wide on the 4R sheet.** New layouts, all printed at true
+  size: *2 × Instax Square — white frame* (2 × 72 mm cards fit the 152 mm
+  width), *1 × Instax Wide — white frame*, and *2 × Instax Wide — no frame
+  (portrait)* (two 99×62 mm photos stacked; 1.3 mm spare at each side, so the
+  preview reminds you to print without auto-crop). The A4 tool already offers
+  Square (8 per page) and Wide (4 per page) from its Format menu.
+
 ## v0.0.15
 
 - The app now **opens in the Instax Collage tool** (switch tools from the Tools menu).
