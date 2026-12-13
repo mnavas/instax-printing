@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.0.15
+
+- **Load photos much faster, in every tool.** *＋ Add photos…* selects several
+  photos at once and fills the empty slots in order (it says how many didn't
+  fit); drop photos from the file manager onto a slot or anywhere on the page;
+  click an empty frame to choose one.
+- **✕ removes a single photo**, and dragging a slot's **⇄** onto another slot
+  swaps their photos, each keeping its zoom / angle / position.
+- The load button reads *Replace* once a slot has a photo; rotate / reset /
+  swap / remove stay greyed out on empty slots. Compact icon buttons keep the
+  window from growing.
+
 ## v0.0.14
 
 - **Runs as a desktop app.** `install-desktop.sh` adds "instax printing" to the

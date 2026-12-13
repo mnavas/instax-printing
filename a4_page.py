@@ -17,12 +17,12 @@ from PyQt6.QtWidgets import (
 import a4_sheet
 import instax_config as cfg
 import ui_common
-from crop_station import CropSlot
+from crop_station import CropSlot, PhotoDropMixin
 
 _MAX_GRID_LINES = 12
 
 
-class A4Page(QWidget):
+class A4Page(PhotoDropMixin, QWidget):
     """Format picker over a grid of the max crop stations that fit on an A4."""
 
     def __init__(self, preview_factory, parent=None):
@@ -54,6 +54,7 @@ class A4Page(QWidget):
         self._cap.setStyleSheet(f"color: {ui_common.MUTED}; font-size: 12px;")
         controls.addWidget(self._cap)
         controls.addStretch()
+        controls.addWidget(self._init_photo_drop())
         self._new = QPushButton("New sheet")
         self._new.setStyleSheet(ui_common.STYLE_BTN)
         self._new.clicked.connect(self._on_new)
@@ -82,6 +83,9 @@ class A4Page(QWidget):
         self._slots: list[CropSlot] = []
         self._rebuild_cells()
 
+    def _all_slots(self) -> list:
+        return self._slots
+
     def _current(self) -> cfg.InstaxFormat:
         return cfg.format_by_key(self._fmt.currentData())
 
@@ -93,8 +97,8 @@ class A4Page(QWidget):
 
         while len(self._slots) < n:
             idx = len(self._slots)
-            self._slots.append(CropSlot(idx, self._update_state, iw, ih, fmt.img_w_mm,
-                                        label=f"Load #{idx + 1}"))
+            self._slots.append(self._wire_slot(CropSlot(idx, self._update_state, iw, ih, fmt.img_w_mm,
+                                        label=f"Load #{idx + 1}")))
         while len(self._slots) > n:
             extra = self._slots.pop()
             self._grid.removeWidget(extra)

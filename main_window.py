@@ -40,7 +40,7 @@ def _fit_pixmap(qimg: QImage, widget, max_w: int = 860) -> QPixmap:
     )
 from a4_page import A4Page
 from collage_page import CollagePage
-from crop_station import CropSlot
+from crop_station import CropSlot, PhotoDropMixin
 
 class PreviewDialog(QDialog):
     """Shows a composed print (4R sheet or A4 sheet) with Save / Print."""
@@ -182,7 +182,7 @@ class SheetPreviewDialog(QDialog):
         ui_common.print_image(self, bgr, dpi=dpi)
 
 
-class SheetPage(QWidget):
+class SheetPage(PhotoDropMixin, QWidget):
     """The main 4R tool: pick a layout, frame each photo, generate the 4R sheet.
 
     Layouts range from the classic 3-up instax mini (with or without the white
@@ -207,6 +207,7 @@ class SheetPage(QWidget):
         self._layout_combo.currentIndexChanged.connect(self._on_layout_changed)
         top.addWidget(self._layout_combo)
         top.addStretch()
+        top.addWidget(self._init_photo_drop())
         root.addLayout(top)
 
         self._intro = QLabel("")
@@ -247,6 +248,9 @@ class SheetPage(QWidget):
     def _layout(self):
         return self._layout_combo.currentData()
 
+    def _all_slots(self) -> list:
+        return self.slots
+
     def _rebuild_slots(self, layout) -> None:
         for s in self.slots:
             self._grid.removeWidget(s)
@@ -256,13 +260,13 @@ class SheetPage(QWidget):
         out_w, out_h, phys = layout.crop_size()
         for i in range(layout.n):
             r, c = divmod(i, layout.cols)
-            slot = CropSlot(i, self._update_state, out_w, out_h, phys)
+            slot = self._wire_slot(CropSlot(i, self._update_state, out_w, out_h, phys))
             self._grid.addWidget(slot, r, c)
             self.slots.append(slot)
         self._intro.setText(
             f"{layout.label} — load {layout.n} photo"
-            f"{'s' if layout.n != 1 else ''}, frame each (drag / wheel-zoom / rotate), "
-            "then generate the 4R sheet."
+            f"{'s' if layout.n != 1 else ''} (Add photos…, drop them here, or click a frame), "
+            "frame each (drag / wheel-zoom / rotate), then generate the 4R sheet."
         )
         self._applied_index = self._layout_combo.currentIndex()
         self._update_state()

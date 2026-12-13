@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import cv2
 import numpy as np
-from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
+import os
+
+from PyQt6.QtCore import QMimeData, QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
 from PyQt6.QtWidgets import QWidget
 
@@ -18,9 +20,44 @@ import instax_config as cfg
 _DEF_OUT_W, _DEF_OUT_H = cfg.INSTAX_W, cfg.INSTAX_H
 _MAX_ZOOM = 8.0   # frame may shrink to 1/8 of the "fills the image" size
 
+# Photo formats we can decode (matched case-insensitively for drops)
+IMG_EXTS = ("jpg", "jpeg", "jpe", "jfif", "png", "tif", "tiff", "bmp", "webp")
+SLOT_MIME = "application/x-instax-slot"   # internal drag: swap two slots' photos
+_drag_source: "CropCanvas | None" = None    # canvas a ⇄ drag started from
+
+
+def image_paths_from_mime(mime: QMimeData) -> list[str]:
+    """Local image files in a drop (file-manager drag), in the dropped order."""
+    out = []
+    for url in mime.urls() if mime.hasUrls() else []:
+        path = url.toLocalFile()
+        if path and os.path.isfile(path) and path.rsplit(".", 1)[-1].lower() in IMG_EXTS:
+            out.append(path)
+    return out
+
+
+def start_swap_drag(source: "CropCanvas", grip) -> None:
+    """Begin dragging `source`'s photo (from its ⇄ grip) onto another slot."""
+    global _drag_source
+    from PyQt6.QtGui import QDrag
+    if not source.is_ready():
+        return
+    _drag_source = source
+    drag = QDrag(grip)
+    mime = QMimeData()
+    mime.setData(SLOT_MIME, b"1")
+    drag.setMimeData(mime)
+    if source._pix is not None:
+        drag.setPixmap(source._pix.scaled(96, 96, Qt.AspectRatioMode.KeepAspectRatio,
+                                          Qt.TransformationMode.SmoothTransformation))
+    drag.exec(Qt.DropAction.MoveAction)
+    _drag_source = None
+
 
 class CropCanvas(QWidget):
     changed = pyqtSignal()
+    load_requested = pyqtSignal()          # click on an empty slot
+    files_dropped = pyqtSignal(list)       # image paths dropped from the file manager
 
     def __init__(self, out_w: int = _DEF_OUT_W, out_h: int = _DEF_OUT_H,
                  phys_w_mm: float = cfg.INSTAX_W_MM, parent=None):
@@ -28,6 +65,7 @@ class CropCanvas(QWidget):
         self.setMinimumSize(150, 150)
         self.setMouseTracking(True)
         self.setStyleSheet("background-color: #201F23;")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)   # empty: click to load
 
         self._out_w = out_w
         self._out_h = out_h
@@ -44,6 +82,9 @@ class CropCanvas(QWidget):
         self._view_scale = 1.0
         self._view_off = QPointF(0, 0)
         self._drag_last: QPointF | None = None
+        self._drop_hover = False
+        self.path: str | None = None
+        self.setAcceptDrops(True)
 
     # ------------------------------------------------------------------
     # Public API
@@ -73,8 +114,28 @@ class CropCanvas(QWidget):
         rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         qimg = QImage(rgb.data, self._w, self._h, 3 * self._w, QImage.Format.Format_RGB888)
         self._pix = QPixmap.fromImage(qimg.copy())
+        self.path = str(path)
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
         self.reset_view()
         return True
+
+    _STATE = ("_img", "_pix", "_w", "_h", "angle", "zoom", "cx", "cy", "path")
+
+    def swap_with(self, other: "CropCanvas") -> None:
+        """Exchange photos (and their framing) with another slot. Each frame is
+        re-fitted to its new slot's shape, so different-shaped cells are fine."""
+        if other is self:
+            return
+        mine = [getattr(self, k) for k in self._STATE]
+        theirs = [getattr(other, k) for k in self._STATE]
+        for canvas, values in ((self, theirs), (other, mine)):
+            for k, v in zip(self._STATE, values):
+                setattr(canvas, k, v)
+            if canvas._img is None:
+                canvas.clear()
+            else:
+                canvas.setCursor(Qt.CursorShape.OpenHandCursor)
+                canvas._apply()
 
     def reset_view(self) -> None:
         self.angle = 0.0
@@ -91,6 +152,8 @@ class CropCanvas(QWidget):
         self.zoom = 1.0
         self.cx = self.cy = 0.0
         self._drag_last = None
+        self.path = None
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.update()
         self.changed.emit()
 
@@ -188,7 +251,9 @@ class CropCanvas(QWidget):
             painter.drawRect(rect)
             painter.setPen(QColor("#A59C92"))
             painter.drawText(rect, Qt.AlignmentFlag.AlignCenter,
-                             "Click Load\nto choose an image")
+                             "Click to choose a photo\nor drop photos here")
+            if self._drop_hover:
+                painter.fillRect(rect, QColor(236, 76, 132, 70))
             return
 
         self._compute_view()
@@ -229,6 +294,11 @@ class CropCanvas(QWidget):
             right = poly[1] + (poly[2] - poly[1]) * f
             painter.drawLine(left, right)
 
+        if self._drop_hover:                 # a photo is being dragged over this slot
+            painter.fillRect(self.rect(), QColor(236, 76, 132, 60))
+            painter.setPen(QPen(QColor("#EC4C84"), 3))
+            painter.drawRect(QRectF(self.rect()).adjusted(1.5, 1.5, -1.5, -1.5))
+
     def wheelEvent(self, event) -> None:
         if self._img is None:
             return
@@ -236,8 +306,41 @@ class CropCanvas(QWidget):
         self.set_zoom(self.zoom * step)
 
     def mousePressEvent(self, event) -> None:
-        if self._img is not None and event.button() == Qt.MouseButton.LeftButton:
-            self._drag_last = event.position()
+        if event.button() != Qt.MouseButton.LeftButton:
+            return
+        if self._img is None:
+            self.load_requested.emit()      # empty frame: click to choose a photo
+            return
+        self._drag_last = event.position()
+        self.setCursor(Qt.CursorShape.ClosedHandCursor)
+
+    # -- drag & drop: photos from the file manager, or ⇄ from another slot --
+    def dragEnterEvent(self, event) -> None:
+        mime = event.mimeData()
+        if (mime.hasFormat(SLOT_MIME) and _drag_source is not None and _drag_source is not self) \
+                or image_paths_from_mime(mime):
+            event.acceptProposedAction()
+            self._drop_hover = True
+            self.update()
+        else:
+            event.ignore()
+
+    def dragLeaveEvent(self, event) -> None:
+        self._drop_hover = False
+        self.update()
+
+    def dropEvent(self, event) -> None:
+        self._drop_hover = False
+        mime = event.mimeData()
+        if mime.hasFormat(SLOT_MIME) and _drag_source is not None:
+            self.swap_with(_drag_source)
+            event.acceptProposedAction()
+        else:
+            paths = image_paths_from_mime(mime)
+            if paths:
+                event.acceptProposedAction()
+                self.files_dropped.emit(paths)
+        self.update()
 
     def mouseMoveEvent(self, event) -> None:
         if self._drag_last is None or self._img is None:
@@ -253,3 +356,5 @@ class CropCanvas(QWidget):
 
     def mouseReleaseEvent(self, event) -> None:
         self._drag_last = None
+        if self._img is not None:
+            self.setCursor(Qt.CursorShape.OpenHandCursor)

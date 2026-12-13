@@ -25,12 +25,17 @@ Three tools for instax prints, chosen from the **Tools** menu:
      the middle; print, then cut, into bordered prints.
    The crop stations below rebuild to match (the right number of photos, each
    cropped to the right shape, arranged like the printed grid).
-2. Load each image and position its **crop frame** — drag to move, mouse-wheel to
+2. Add your photos — **＋ Add photos…** picks several at once and fills the
+   empty slots in order; you can also **drop photos** from your file manager
+   onto a slot (or anywhere on the page), or **click an empty frame**. **✕**
+   removes one photo, and dragging a slot's **⇄** onto another slot swaps the
+   two photos (each keeps its framing). This works the same in all three tools.
+3. Position each photo's **crop frame** — drag to move, mouse-wheel to
    zoom, and rotate (⟲/⟳ 90° buttons or the Angle slider). The frame is locked to
    the cell's aspect ratio and always stays inside the photo, so the crop never has
    blank edges. A live **DPI** readout warns if a photo is too low-res.
-3. When all the photos are ready, **Generate 4R sheet** to preview it.
-4. **Save** the sheet as a 300-DPI JPG/PNG/TIFF (physical size embedded) or
+4. When all the photos are ready, **Generate 4R sheet** to preview it.
+5. **Save** the sheet as a 300-DPI JPG/PNG/TIFF (physical size embedded) or
    **Print** it directly. Tick **High resolution** in any tool's preview to save
    at **2× · 600 DPI** — re-rendered from the source photos, so it's real detail.
 

@@ -23,12 +23,12 @@ from PyQt6.QtWidgets import (
 import collage
 import instax_config as cfg
 import ui_common
-from crop_station import CropSlot
+from crop_station import CropSlot, PhotoDropMixin
 
 _MAX_GRID_LINES = 10   # for clearing old row/column stretches on rebuild
 
 
-class CollagePage(QWidget):
+class CollagePage(PhotoDropMixin, QWidget):
     """Format + layout + gutter pickers over a grid of crop stations that
     mirrors the chosen layout."""
 
@@ -64,6 +64,7 @@ class CollagePage(QWidget):
         controls.addWidget(self._layout)
 
         controls.addStretch()
+        controls.addWidget(self._init_photo_drop())
         self._new = QPushButton("New collage")
         self._new.setStyleSheet(ui_common.STYLE_BTN)
         self._new.clicked.connect(self._on_new)
@@ -103,6 +104,9 @@ class CollagePage(QWidget):
         return lbl
 
     # -- layout management --
+    def _all_slots(self) -> list:
+        return self._slots
+
     def _current(self):
         fmt = cfg.format_by_key(self._fmt.currentData())
         template = self._layout.currentData()
@@ -122,8 +126,8 @@ class CollagePage(QWidget):
         while len(self._slots) < n:
             idx = len(self._slots)
             w, h, phys = sizes[idx]
-            self._slots.append(CropSlot(idx, self._update_state, w, h, phys,
-                                        label=f"Load #{idx + 1}"))
+            self._slots.append(self._wire_slot(CropSlot(idx, self._update_state, w, h, phys,
+                                        label=f"Load #{idx + 1}")))
         while len(self._slots) > n:
             extra = self._slots.pop()
             self._grid.removeWidget(extra)
